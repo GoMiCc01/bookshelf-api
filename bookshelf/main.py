@@ -1,0 +1,25 @@
+"""Точка входу FastAPI-застосунку."""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from . import db
+from .routers import service
+from .version import VERSION
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    db.init_db()
+    yield
+
+
+app = FastAPI(
+    lifespan=lifespan,
+    title="Bookshelf API",
+    version=VERSION,
+    description="Трекер прочитаних книжок з пошуком в Open Library. Курсовий проєкт МІТ, Коваль О. А., КІСК-11.",
+)
+
+
+app.include_router(service.router)
