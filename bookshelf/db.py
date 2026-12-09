@@ -45,6 +45,19 @@ CREATE TABLE IF NOT EXISTS notes (
 );
 CREATE INDEX IF NOT EXISTS idx_notes_book ON notes(book_id);
 
+-- журнал запитів: хто (ключ), коли, куди і з яким результатом
+CREATE TABLE IF NOT EXISTS request_log (
+    id          INTEGER PRIMARY KEY,
+    ts          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    key_id      INTEGER,                       -- NULL: службовий ендпоінт або запит без валідного ключа
+    method      TEXT NOT NULL,
+    path        TEXT NOT NULL,
+    status      INTEGER NOT NULL,
+    duration_ms REAL NOT NULL,
+    client_ip   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_log_key ON request_log(key_id, id);
+
 -- кеш відповідей Open Library: ключ = шлях запиту з параметрами
 CREATE TABLE IF NOT EXISTS ol_cache (
     url         TEXT PRIMARY KEY,

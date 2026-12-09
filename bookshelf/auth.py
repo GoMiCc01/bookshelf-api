@@ -13,6 +13,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import APIKeyHeader
 
 from .config import settings
+from .ratelimit import limiter
 from .db import get_db
 
 KEY_PREFIX = "bks_"
@@ -61,4 +62,10 @@ def require_key(request: Request, raw: str | None = Depends(api_key_header),
         raise unauthorized("Невірний або відкликаний ключ API")
     key = ApiKey(id=row["id"], name=row["name"], rate_limit=row["rate_limit"])
     request.state.api_key = key          # для журналу запитів
+    allowed, remaining, retry_after = limiter.hit(key.id, key.rate_limit)
+    request.state.rate = (key.rate_limit, remaining)
+    if not allowed:
+        raise HTTPException(status_code=429, detail=f"Перевищено ліміт {key.rate_limit} запитів за хвилину",
+                            headers={"Retry-After": str(retry_after), "X-RateLimit-Limit": str(key.rate_limit),
+                                     "X-RateLimit-Remaining": "0"})
     return key

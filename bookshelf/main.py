@@ -1,9 +1,10 @@
 """Точка входу FastAPI-застосунку."""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from . import db
+from .reqlog import RequestLogMiddleware
 from .routers import account, books, catalog, notes, service, stats
 from .version import VERSION
 
@@ -28,3 +29,17 @@ app.include_router(catalog.router)  # до books: /v1/books/import не має �
 app.include_router(books.router)
 app.include_router(notes.router)
 app.include_router(stats.router)
+
+
+app.add_middleware(RequestLogMiddleware)
+
+
+@app.middleware("http")
+async def rate_headers(request: Request, call_next):
+    """Додає до відповіді заголовки з лімітом, щоб клієнт бачив, скільки запитів лишилось."""
+    response = await call_next(request)
+    rate = getattr(request.state, "rate", None)
+    if rate:
+        response.headers["X-RateLimit-Limit"] = str(rate[0])
+        response.headers["X-RateLimit-Remaining"] = str(rate[1])
+    return response
