@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from . import db
-from .routers import service
+from .routers import account, service
 from .version import VERSION
 
 
@@ -23,3 +23,4 @@ app = FastAPI(
 
 
 app.include_router(service.router)
+app.include_router(account.router)
