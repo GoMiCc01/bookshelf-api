@@ -116,6 +116,8 @@ const API = new URLSearchParams(location.search).get("api") || "https://api." + 
 const STATUS = { want: "Хочу прочитати", reading: "Читаю", finished: "Прочитано", abandoned: "Покинуто" };
 const $ = (id) => document.getElementById(id);
 let key = localStorage.getItem("bookshelfKey") || "";
+// посилання виду /books/#key=bks_... одразу входить; фрагмент після # не надсилається на сервер і прибирається з адреси
+if (location.hash.startsWith("#key=")) { key = decodeURIComponent(location.hash.slice(5)); history.replaceState(null, "", location.pathname + location.search); }
 
 // маленький помічник для DOM: текст завжди через textContent, щоб назви книжок не виконувались як HTML
 function el(tag, props = {}, ...kids) {
