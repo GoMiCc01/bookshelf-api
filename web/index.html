@@ -320,8 +320,10 @@ const loadYear = run(async () => {
   const y = await api("GET", `/v1/stats/yearly?year=${+$("yYear").value}&goal=${+$("yGoal").value || 12}`);
   const max = Math.max(1, ...Object.values(y.months).map((m) => m.books));
   const names = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
-  $("months").replaceChildren(...Object.entries(y.months).map(([m, v], i) =>
-    el("div", { title: `${v.books} кн., ${v.pages} стор.` }, v.books || "", el("i", { style: `height:${v.books * 120 / max}px` }), names[i])));
+  // JS ставить ключі "10", "11", "12" перед "01", тому місяці сортуються явно
+  const months = Object.entries(y.months).sort(([a], [b]) => a.localeCompare(b));
+  $("months").replaceChildren(...months.map(([m, v]) =>
+    el("div", { title: `${v.books} кн., ${v.pages} стор.` }, v.books || "", el("i", { style: `height:${v.books * 120 / max}px` }), names[+m - 1])));
   $("yGoalTxt").textContent = y.goal ? `${y.goal.done} з ${y.goal.target} (${y.goal.percent}%)` : "";
 });
 
