@@ -55,3 +55,15 @@ class BookList(BaseModel):
     limit: int
     offset: int
     items: list[Book]
+
+
+class NoteCreate(BaseModel):
+    kind: Literal["note", "quote"] = "note"
+    text: str = Field(min_length=1, max_length=2000)
+    page: int | None = Field(None, ge=0, le=20000)
+
+
+class Note(NoteCreate):
+    id: int
+    book_id: int
+    created_at: str

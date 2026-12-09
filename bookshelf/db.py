@@ -34,6 +34,16 @@ CREATE TABLE IF NOT EXISTS books (
     updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_books_key ON books(key_id, status);
+
+CREATE TABLE IF NOT EXISTS notes (
+    id          INTEGER PRIMARY KEY,
+    book_id     INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL DEFAULT 'note' CHECK (kind IN ('note','quote')),
+    text        TEXT NOT NULL,
+    page        INTEGER,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_notes_book ON notes(book_id);
 """
 
 
