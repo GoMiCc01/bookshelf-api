@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookshelf: моя полиця</title>
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --ink:#2b2622; --mute:#7a716a; --line:#e4ddd3; --acc:#8a4b2a; --ok:#3d7a4a; --bad:#a33; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--ink); color:#f6f3ee; padding:14px 24px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; font-weight:600; }
+  header .who { color:#c9bfb4; font-size:13px; }
+  nav { display:flex; gap:4px; margin-left:auto; }
+  nav button { background:none; border:0; color:#c9bfb4; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:14px; }
+  nav button.on { background:#4a413a; color:#fff; }
+  main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  input, select, textarea { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button.b { font:inherit; padding:7px 14px; border:0; border-radius:6px; background:var(--acc); color:#fff; cursor:pointer; }
+  button.b.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button.b.small { padding:3px 9px; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; gap:12px; }
+  .cover { width:64px; height:96px; flex:none; border-radius:4px; background:#ddd5ca center/cover; display:flex; align-items:center; justify-content:center; color:var(--mute); font-size:11px; text-align:center; }
+  .card .t { font-weight:600; }
+  .card .a { color:var(--mute); font-size:13px; }
+  .card .meta { font-size:12px; color:var(--mute); margin-top:4px; }
+  .bar { height:6px; background:#eee6db; border-radius:3px; margin:6px 0 4px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--acc); }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px; background:#eee6db; }
+  .tag.finished { background:#dcebdc; color:var(--ok); } .tag.reading { background:#f3e3d5; color:var(--acc); }
+  .acts { display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+  .msg { padding:8px 12px; border-radius:6px; margin-bottom:12px; display:none; }
+  .msg.on { display:block; background:#eee6db; } .msg.err { background:#f6dddd; color:var(--bad); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .kpi b { display:block; font-size:24px; } .kpi span { color:var(--mute); font-size:13px; }
+  .months { display:flex; align-items:flex-end; gap:6px; height:160px; padding-top:10px; }
+  .months div { flex:1; text-align:center; font-size:11px; color:var(--mute); display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .months i { display:block; background:var(--acc); border-radius:3px 3px 0 0; margin:0 auto 4px; width:70%; min-height:1px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } td, th { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); }
+  dialog { border:1px solid var(--line); border-radius:10px; max-width:560px; width:92%; }
+  dialog::backdrop { background:rgba(0,0,0,.35); }
+  .note { border-left:3px solid var(--line); padding:4px 10px; margin:8px 0; }
+  .note.quote { border-color:var(--acc); font-style:italic; }
+  .hidden { display:none !important; }
+  footer { color:var(--mute); font-size:12px; text-align:center; padding:20px; }
+  #login { max-width:420px; margin:60px auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bookshelf</h1>
+  <span class="who">Курсовий проєкт МІТ · Коваль Олександр, КІСК-11</span>
+  <nav id="nav" class="hidden">
+    <button data-tab="shelf" class="on">Полиця</button>
+    <button data-tab="find">Пошук</button>
+    <button data-tab="stats">Статистика</button>
+    <button data-tab="account">Ключ</button>
+  </nav>
+</header>
+
+<main>
+  <div id="msg" class="msg"></div>
+
+  <section id="login" class="panel">
+    <h2>Вхід ключем API</h2>
+    <p>Ключ видає адміністратор сервера. Він зберігається лише в цьому браузері.</p>
+    <div class="row"><input id="key" type="password" placeholder="bks_..." style="flex:1"><button class="b" id="loginBtn">Увійти</button></div>
+  </section>
+
+  <section id="tab-shelf" class="hidden">
+    <div class="row">
+      <select id="fStatus"><option value="">Усі</option><option value="reading">Читаю</option><option value="want">Хочу прочитати</option><option value="finished">Прочитано</option><option value="abandoned">Покинуто</option></select>
+      <select id="fSort"><option value="created">Нові спочатку</option><option value="title">За назвою</option><option value="rating">За оцінкою</option><option value="finished">За датою прочитання</option></select>
+      <input id="fQ" placeholder="Назва чи автор">
+      <span style="flex:1"></span>
+      <button class="b ghost" id="addManual">+ Додати вручну</button>
+    </div>
+    <div id="shelf" class="grid"></div>
+  </section>
+
+  <section id="tab-find" class="hidden">
+    <div class="panel">
+      <div class="row"><input id="sQ" placeholder="Назва книжки, напр. Тигролови" style="flex:1"><input id="sA" placeholder="Автор"><button class="b" id="searchBtn">Шукати в Open Library</button></div>
+      <div class="row"><input id="isbn" placeholder="ISBN, напр. 9780441172719"><button class="b ghost" id="importBtn">Додати за ISBN</button></div>
+    </div>
+    <div id="results" class="grid"></div>
+  </section>
+
+  <section id="tab-stats" class="hidden">
+    <div class="kpis" id="kpis"></div>
+    <div class="panel">
+      <div class="row"><b>Прочитано за</b><input id="yYear" type="number" style="width:90px"><span>мета на рік</span><input id="yGoal" type="number" value="12" style="width:70px"><button class="b small" id="yBtn">Показати</button><span id="yGoalTxt"></span></div>
+      <div class="months" id="months"></div>
+    </div>
+    <div class="panel"><b>Улюблені автори</b><table id="authors"></table></div>
+  </section>
+
+  <section id="tab-account" class="hidden">
+    <div class="panel" id="me"></div>
+    <div class="panel"><b>Останні запити цього ключа</b><table id="logs"></table></div>
+    <button class="b ghost" id="logout">Вийти</button>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgBody"></form></dialog>
+
+<footer id="foot"></footer>
+
+<script>
+// Адреса API: на сервері це api.<домен сторінки>, для локальної перевірки можна передати ?api=http://127.0.0.1:8001
+const API = new URLSearchParams(location.search).get("api") || "https://api." + location.hostname;
+const STATUS = { want: "Хочу прочитати", reading: "Читаю", finished: "Прочитано", abandoned: "Покинуто" };
+const $ = (id) => document.getElementById(id);
+let key = localStorage.getItem("bookshelfKey") || "";
+// посилання виду /books/#key=bks_... одразу входить; фрагмент після # не надсилається на сервер і прибирається з адреси
+const hashArgs = new URLSearchParams(location.hash.slice(1));
+if (hashArgs.get("key")) { key = hashArgs.get("key"); history.replaceState(null, "", location.pathname + location.search); }
+
+// маленький помічник для DOM: текст завжди через textContent, щоб назви книжок не виконувались як HTML
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "on") for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+    else if (k === "style") e.style.cssText = v;
+    else if (v !== undefined && v !== null) e[k] = v;
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+
+function say(text, err = false) {
+  const m = $("msg"); m.textContent = text; m.className = "msg on" + (err ? " err" : "");
+  clearTimeout(say.t); say.t = setTimeout(() => (m.className = "msg"), 5000);
+}
+
+async function api(method, path, body) {
+  const opts = { method, headers: { "X-API-Key": key } };
+  if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const r = await fetch(API + path, opts);
+  if (r.status === 401) { logout(); throw new Error("Ключ не прийнято (401)"); }
+  if (r.status === 204) return null;
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    let d = data.detail; if (Array.isArray(d)) d = d.map((x) => x.msg).join("; ");
+    throw new Error((d || r.statusText) + " (" + r.status + ")");
+  }
+  return data;
+}
+const run = (fn) => async (...a) => { try { await fn(...a); } catch (e) { say(e.message, true); } };
+
+// ---- вхід / вихід
+async function login() {
+  key = $("key").value.trim() || key;
+  if (!key) return;
+  try { await api("GET", "/v1/me"); } catch (e) { say(e.message, true); return; }
+  localStorage.setItem("bookshelfKey", key);
+  $("login").classList.add("hidden"); $("nav").classList.remove("hidden");
+  show(TABS.includes(hashArgs.get("tab")) ? hashArgs.get("tab") : "shelf");
+}
+function logout() {
+  key = ""; localStorage.removeItem("bookshelfKey");
+  document.querySelectorAll("main > section").forEach((s) => s.classList.add("hidden"));
+  $("nav").classList.add("hidden"); $("login").classList.remove("hidden");
+}
+
+const TABS = ["shelf", "find", "stats", "account"];
+function show(tab) {
+  history.replaceState(null, "", "#tab=" + tab);   // вкладка лишається після оновлення сторінки
+  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll("main > section[id^=tab-]").forEach((s) => s.classList.toggle("hidden", s.id !== "tab-" + tab));
+  ({ shelf: loadShelf, find: () => $("sQ").value && search(), stats: loadStats, account: loadAccount })[tab]();
+}
+
+// ---- полиця
+function cover(url, title) {
+  return url ? el("div", { className: "cover", style: `background-image:url("${encodeURI(url)}")` })
+             : el("div", { className: "cover" }, title.slice(0, 30));
+}
+
+const loadShelf = run(async () => {
+  const p = new URLSearchParams({ sort: $("fSort").value, limit: 200 });
+  if ($("fStatus").value) p.set("status", $("fStatus").value);
+  if ($("fQ").value.trim()) p.set("q", $("fQ").value.trim());
+  const data = await api("GET", "/v1/books?" + p);
+  const box = $("shelf"); box.replaceChildren();
+  if (!data.items.length) box.append(el("p", {}, "Полиця порожня. Знайдіть книжку на вкладці «Пошук»."));
+  for (const b of data.items) box.append(bookCard(b));
+});
+
+function bookCard(b) {
+  const pct = b.progress_percent ?? 0;
+  return el("div", { className: "card" }, cover(b.cover_url, b.title),
+    el("div", { style: "flex:1;min-width:0" },
+      el("div", { className: "t" }, b.title),
+      el("div", { className: "a" }, b.authors || "автор невідомий"),
+      el("span", { className: "tag " + b.status }, STATUS[b.status]),
+      b.rating ? el("span", { style: "margin-left:6px;color:var(--acc)" }, "★".repeat(b.rating)) : null,
+      b.pages ? el("div", { className: "bar" }, el("i", { style: `width:${pct}%` })) : null,
+      el("div", { className: "meta" }, b.pages ? `${b.current_page} з ${b.pages} стор. (${pct}%)` : "",
+         b.finished_on ? ` · прочитано ${b.finished_on}` : ""),
+      el("div", { className: "acts" },
+        el("button", { className: "b small ghost", on: { click: () => progressDlg(b) } }, "Сторінка"),
+        el("button", { className: "b small ghost", on: { click: () => editDlg(b) } }, "Змінити"),
+        el("button", { className: "b small ghost", on: { click: () => notesDlg(b) } }, "Нотатки"),
+        el("button", { className: "b small ghost", on: { click: () => similarDlg(b) } }, "Схожі"),
+        el("button", { className: "b small ghost", on: { click: run(async () => {
+          if (!confirm(`Видалити «${b.title}»?`)) return;
+          await api("DELETE", "/v1/books/" + b.id); say("Видалено"); loadShelf(); }) } }, "✕"))));
+}
+
+function openDlg(...content) { $("dlgBody").replaceChildren(...content); $("dlg").showModal(); }
+const closeBtn = () => el("button", { className: "b ghost", value: "close" }, "Закрити");
+
+function progressDlg(b) {
+  const inp = el("input", { type: "number", value: b.current_page, min: 0 });
+  openDlg(el("h3", {}, b.title), el("p", {}, "На якій сторінці ви зараз?"),
+    el("div", { className: "row" }, inp,
+      el("button", { className: "b", type: "button", on: { click: run(async () => {
+        await api("PUT", `/v1/books/${b.id}/progress`, { current_page: +inp.value });
+        $("dlg").close(); say("Прогрес збережено"); loadShelf(); }) } }, "Зберегти"), closeBtn()));
+}
+
+function editDlg(b) {
+  const isNew = !b;
+  b = b || { title: "", authors: "", pages: "", status: "want", rating: "" };
+  const f = {
+    title: el("input", { value: b.title, placeholder: "Назва", style: "width:100%" }),
+    authors: el("input", { value: b.authors, placeholder: "Автор(и)", style: "width:100%" }),
+    pages: el("input", { type: "number", value: b.pages ?? "", placeholder: "Сторінок" }),
+    status: el("select", {}, ...Object.entries(STATUS).map(([v, t]) => el("option", { value: v, selected: v === b.status }, t))),
+    rating: el("select", {}, el("option", { value: "" }, "без оцінки"),
+      ...[1, 2, 3, 4, 5].map((n) => el("option", { value: n, selected: n === b.rating }, "★".repeat(n)))),
+  };
+  openDlg(el("h3", {}, isNew ? "Нова книжка" : "Змінити книжку"),
+    el("p", {}, f.title), el("p", {}, f.authors),
+    el("div", { className: "row" }, f.pages, f.status, f.rating),
+    el("div", { className: "row" },
+      el("button", { className: "b", type: "button", on: { click: run(async () => {
+        const body = { title: f.title.value.trim(), authors: f.authors.value.trim(), status: f.status.value };
+        if (f.pages.value) body.pages = +f.pages.value;
+        if (f.rating.value) body.rating = +f.rating.value;
+        if (isNew) await api("POST", "/v1/books", body); else await api("PATCH", "/v1/books/" + b.id, body);
+        $("dlg").close(); say("Збережено"); loadShelf(); }) } }, "Зберегти"), closeBtn()));
+}
+
+const notesDlg = run(async (b) => {
+  const list = el("div");
+  const render = async () => {
+    const notes = await api("GET", `/v1/books/${b.id}/notes`);
+    list.replaceChildren(...(notes.length ? notes : [null]).map((n) => n
+      ? el("div", { className: "note " + n.kind }, n.text, n.page != null ? el("span", { className: "a" }, ` (стор. ${n.page})`) : null, " ",
+          el("button", { className: "b small ghost", type: "button", on: { click: run(async () => { await api("DELETE", "/v1/notes/" + n.id); render(); }) } }, "✕"))
+      : el("p", { className: "a" }, "Нотаток ще немає.")));
+  };
+  const text = el("textarea", { rows: 3, style: "width:100%", placeholder: "Думка або цитата" });
+  const kind = el("select", {}, el("option", { value: "note" }, "Нотатка"), el("option", { value: "quote" }, "Цитата"));
+  const page = el("input", { type: "number", placeholder: "стор.", style: "width:80px" });
+  await render();
+  openDlg(el("h3", {}, "Нотатки: " + b.title), list, text,
+    el("div", { className: "row" }, kind, page,
+      el("button", { className: "b", type: "button", on: { click: run(async () => {
+        if (!text.value.trim()) return;
+        const body = { kind: kind.value, text: text.value.trim() };
+        if (page.value) body.page = +page.value;
+        await api("POST", `/v1/books/${b.id}/notes`, body); text.value = ""; render(); }) } }, "Додати"), closeBtn()));
+});
+
+const similarDlg = run(async (b) => {
+  openDlg(el("h3", {}, "Шукаю в Open Library…"));
+  const data = await api("GET", `/v1/books/${b.id}/similar?limit=8`);
+  openDlg(el("h3", {}, "Ще від: " + data.author),
+    el("div", { className: "grid" }, ...data.items.map(resultCard)),
+    data.items.length ? null : el("p", {}, "Нічого нового не знайдено."), el("p", {}, closeBtn()));
+});
+
+// ---- пошук в Open Library
+function resultCard(r) {
+  return el("div", { className: "card" }, cover(r.cover_url, r.title || "?"),
+    el("div", { style: "flex:1;min-width:0" },
+      el("div", { className: "t" }, r.title), el("div", { className: "a" }, r.authors),
+      el("div", { className: "meta" }, [r.publish_year, r.pages && r.pages + " стор.", r.isbn && "ISBN " + r.isbn].filter(Boolean).join(" · ")),
+      el("div", { className: "acts" }, el("button", { className: "b small", type: "button", on: { click: run(async () => {
+        await api("POST", "/v1/books", { title: r.title, authors: r.authors || "", isbn: r.isbn, olid: r.olid,
+          cover_url: r.cover_url, pages: r.pages, publish_year: r.publish_year });
+        say(`«${r.title}» додано на полицю`); }) } }, "На полицю"))));
+}
+
+const search = run(async () => {
+  const p = new URLSearchParams({ limit: 12 });
+  if ($("sQ").value.trim()) p.set("q", $("sQ").value.trim());
+  if ($("sA").value.trim()) p.set("author", $("sA").value.trim());
+  $("results").replaceChildren(el("p", {}, "Шукаю в Open Library…"));
+  const data = await api("GET", "/v1/search?" + p);
+  $("results").replaceChildren(...data.items.map(resultCard));
+  say(`Знайдено ${data.total}, показано ${data.items.length}` + (data.source === "stale-cache" ? " (Open Library недоступна, дані з кешу)" : ""));
+});
+
+const importIsbn = run(async () => {
+  const b = await api("POST", "/v1/books/import", { isbn: $("isbn").value.trim() });
+  $("isbn").value = ""; say(`«${b.title}» додано на полицю`);
+});
+
+// ---- статистика
+const loadStats = run(async () => {
+  const s = await api("GET", "/v1/stats/summary");
+  const k = (v, t) => el("div", { className: "kpi" }, el("b", {}, v ?? "—"), el("span", {}, t));
+  $("kpis").replaceChildren(k(s.total_books, "книжок на полиці"), k(s.by_status.finished, "прочитано"),
+    k(s.by_status.reading, "читаю зараз"), k(s.pages_read, "сторінок прочитано"),
+    k(s.average_rating, "середня оцінка"), k(s.notes, "нотаток і цитат"));
+  $("authors").replaceChildren(...s.top_authors.map((a) => el("tr", {}, el("td", {}, a.author), el("td", {}, a.books + " кн."))));
+  if (!$("yYear").value) $("yYear").value = new Date().getFullYear();
+  await loadYear();
+});
+
+const loadYear = run(async () => {
+  const y = await api("GET", `/v1/stats/yearly?year=${+$("yYear").value}&goal=${+$("yGoal").value || 12}`);
+  const max = Math.max(1, ...Object.values(y.months).map((m) => m.books));
+  const names = ["січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру"];
+  // JS ставить ключі "10", "11", "12" перед "01", тому місяці сортуються явно
+  const months = Object.entries(y.months).sort(([a], [b]) => a.localeCompare(b));
+  $("months").replaceChildren(...months.map(([m, v]) =>
+    el("div", { title: `${v.books} кн., ${v.pages} стор.` }, v.books || "", el("i", { style: `height:${v.books * 120 / max}px` }), names[+m - 1])));
+  $("yGoalTxt").textContent = y.goal ? `${y.goal.done} з ${y.goal.target} (${y.goal.percent}%)` : "";
+});
+
+// ---- ключ і журнал
+const loadAccount = run(async () => {
+  const me = await api("GET", "/v1/me");
+  $("me").replaceChildren(el("b", {}, "Ключ: " + me.name),
+    el("p", {}, `Ліміт ${me.rate_limit_per_minute} запитів за хвилину, лишилось ${me.remaining_this_minute}. Усього запитів: ${me.requests_total}.`));
+  const logs = await api("GET", "/v1/logs?limit=15");
+  $("logs").replaceChildren(el("tr", {}, ...["Час (UTC)", "Метод", "Шлях", "Код", "мс"].map((h) => el("th", {}, h))),
+    ...logs.map((l) => el("tr", {}, el("td", {}, l.ts.replace("T", " ").slice(0, 19)), el("td", {}, l.method),
+      el("td", {}, l.path), el("td", {}, l.status), el("td", {}, l.duration_ms))));
+});
+
+// ---- службова інформація без ключа
+fetch(API + "/version").then((r) => r.json()).then((v) => {
+  $("foot").replaceChildren("API ", el("a", { href: API + "/docs" }, API.replace("https://", "")),
+    ` · версія ${v.version} · коміт ${v.git_commit_short}`);
+}).catch(() => ($("foot").textContent = "API недоступний"));
+
+$("loginBtn").onclick = login;
+$("key").onkeydown = (e) => e.key === "Enter" && login();
+$("logout").onclick = logout;
+const hashQ = hashArgs.get("q");
+if (hashQ) $("sQ").value = hashQ;
+$("nav").onclick = (e) => e.target.dataset.tab && show(e.target.dataset.tab);
+$("fStatus").onchange = $("fSort").onchange = loadShelf;
+$("fQ").oninput = () => { clearTimeout(loadShelf.t); loadShelf.t = setTimeout(loadShelf, 300); };
+$("addManual").onclick = () => editDlg(null);
+$("searchBtn").onclick = search;
+$("sQ").onkeydown = $("sA").onkeydown = (e) => e.key === "Enter" && search();
+$("importBtn").onclick = importIsbn;
+$("yBtn").onclick = loadYear;
+if (key) login();
+</script>
+</body>
+</html>
