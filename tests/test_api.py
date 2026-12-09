@@ -19,6 +19,12 @@ def fake_ol(monkeypatch):
         req = httpx.Request("GET", url)
         if "/isbn/9780441172719" in url:
             return httpx.Response(200, json=FAKE_ED, request=req)
+        if "/isbn/9780547928227" in url:     # видання без авторів: їх треба брати з твору
+            return httpx.Response(200, json={"title": "The Hobbit", "works": [{"key": "/works/OL2W"}]}, request=req)
+        if "/works/OL2W.json" in url:
+            return httpx.Response(200, json={"authors": [{"author": {"key": "/authors/OL2A"}}]}, request=req)
+        if "/authors/OL2A" in url:
+            return httpx.Response(200, json={"name": "J.R.R. Tolkien"}, request=req)
         if "/authors/OL1A" in url:
             return httpx.Response(200, json={"name": "Frank Herbert"}, request=req)
         if "/search.json" in url:
@@ -90,6 +96,8 @@ def test_import_from_openlibrary_and_cache(client, keys, fake_ol):
     calls = fake_ol["calls"]
     assert client.get("/v1/isbn/9780441172719", headers=alice).json()["source"] == "cache"
     assert fake_ol["calls"] == calls
+    hobbit = client.post("/v1/books/import", json={"isbn": "9780547928227"}, headers=alice).json()
+    assert hobbit["authors"] == "J.R.R. Tolkien"
     similar = client.get(f"/v1/books/{r.json()['id']}/similar", headers=alice).json()
     assert [b["title"] for b in similar["items"]] == ["Dune Messiah"]
 

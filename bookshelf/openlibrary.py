@@ -87,8 +87,17 @@ def search(conn: sqlite3.Connection, q: str | None = None, author: str | None = 
 def by_isbn(conn: sqlite3.Connection, isbn: str) -> tuple[dict, str]:
     """Видання за ISBN; імена авторів дотягуються окремими запитами (теж через кеш)."""
     ed, source = fetch(conn, f"/isbn/{isbn}.json")
+    works = ed.get("works") or [{}]
+    author_keys = [a["key"] for a in ed.get("authors", []) if a.get("key")]
+    if not author_keys and works[0].get("key"):
+        # у частини видань автори вказані лише в описі твору (work), а не видання
+        try:
+            work = fetch(conn, works[0]["key"] + ".json")[0]
+            author_keys = [a["author"]["key"] for a in work.get("authors", []) if a.get("author", {}).get("key")]
+        except (NotFound, ExternalUnavailable):
+            pass
     names = []
-    for a in ed.get("authors", [])[:5]:
+    for a in [{"key": k} for k in author_keys][:5]:
         try:
             names.append(fetch(conn, a["key"] + ".json")[0].get("name", ""))
         except (NotFound, ExternalUnavailable):
@@ -98,7 +107,6 @@ def by_isbn(conn: sqlite3.Connection, isbn: str) -> tuple[dict, str]:
         if token.isdigit() and len(token) == 4:
             year = int(token)
     covers = [c for c in ed.get("covers", []) if c and c > 0]
-    works = ed.get("works") or [{}]
     return {
         "olid": works[0].get("key"),
         "title": ed.get("title"),
