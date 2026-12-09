@@ -1,0 +1,29 @@
+# systemd-юніт Bookshelf API. Встановлюється в /etc/systemd/system/ скриптом deploy/setup.sh.
+[Unit]
+Description=Bookshelf API (FastAPI + uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bookshelf
+Group=bookshelf
+WorkingDirectory=/opt/bookshelf-api
+# застосунок слухає лише локальну адресу: ззовні до нього можна дістатися тільки через Nginx
+Environment=BOOKSHELF_HOST=127.0.0.1
+Environment=BOOKSHELF_PORT=8001
+Environment=BOOKSHELF_DB=/var/lib/bookshelf-api/bookshelf.db
+Environment=BOOKSHELF_CORS_ORIGINS=https://oleksandr-koval.politechlinux.webuniverseua.com
+ExecStart=/opt/bookshelf-api/.venv/bin/python -m bookshelf
+Restart=on-failure
+RestartSec=3
+
+# обмеження: сервіс може писати лише у свій каталог з базою
+StateDirectory=bookshelf-api
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/bookshelf-api
+
+[Install]
+WantedBy=multi-user.target
