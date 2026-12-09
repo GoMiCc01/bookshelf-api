@@ -44,6 +44,13 @@ CREATE TABLE IF NOT EXISTS notes (
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_notes_book ON notes(book_id);
+
+-- кеш відповідей Open Library: ключ = шлях запиту з параметрами
+CREATE TABLE IF NOT EXISTS ol_cache (
+    url         TEXT PRIMARY KEY,
+    body        TEXT NOT NULL,
+    fetched_at  REAL NOT NULL
+);
 """
 
 

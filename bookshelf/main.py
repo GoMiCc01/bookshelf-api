@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from . import db
-from .routers import account, books, notes, service
+from .routers import account, books, catalog, notes, service
 from .version import VERSION
 
 
@@ -24,5 +24,6 @@ app = FastAPI(
 
 app.include_router(service.router)
 app.include_router(account.router)
+app.include_router(catalog.router)  # до books: /v1/books/import не має сприйматися як /{book_id}
 app.include_router(books.router)
 app.include_router(notes.router)
