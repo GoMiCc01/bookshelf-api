@@ -2,8 +2,10 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from . import db
+from .config import settings
 from .reqlog import RequestLogMiddleware
 from .routers import account, books, catalog, notes, service, stats
 from .version import VERSION
@@ -32,6 +34,16 @@ app.include_router(stats.router)
 
 
 app.add_middleware(RequestLogMiddleware)
+# CORS: вебінтерфейс на основному домені звертається до api.<домен>, браузер дозволить це лише
+# для джерел зі списку BOOKSHELF_CORS_ORIGINS. Middleware, доданий останнім, виконується першим.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+    allow_headers=["X-API-Key", "Content-Type"],
+    expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
+    max_age=600,
+)
 
 
 @app.middleware("http")
