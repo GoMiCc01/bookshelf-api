@@ -63,6 +63,10 @@ def test_books_crud_and_progress(client, keys):
     r = client.patch(f"/v1/books/{book['id']}", json={"status": "finished", "rating": 5}, headers=alice)
     assert r.json()["finished_on"] and r.json()["current_page"] == 400
     assert client.get("/v1/books?status=finished", headers=alice).json()["total"] == 1
+    r = client.patch(f"/v1/books/{book['id']}", json={"started_on": "2026-03-01", "finished_on": "2026-03-20"}, headers=alice)
+    assert r.json()["finished_on"] == "2026-03-20"
+    bad = {"started_on": "2026-03-21", "finished_on": "2026-03-20"}
+    assert client.patch(f"/v1/books/{book['id']}", json=bad, headers=alice).status_code == 422
     assert client.post("/v1/books", json={"title": ""}, headers=alice).status_code == 422
     assert client.patch(f"/v1/books/{book['id']}", json={"rating": 9}, headers=alice).status_code == 422
     assert client.delete(f"/v1/books/{book['id']}", headers=alice).status_code == 204

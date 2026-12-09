@@ -32,6 +32,8 @@ class BookUpdate(BaseModel):
     publish_year: int | None = Field(None, ge=0, le=2100)
     status: Status | None = None
     rating: int | None = Field(None, ge=1, le=5)
+    started_on: date | None = None
+    finished_on: date | None = None
 
 
 class Progress(BaseModel):

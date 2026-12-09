@@ -55,10 +55,14 @@ def insert(conn: sqlite3.Connection, key_id: int, data: dict) -> dict:
 
 def update(conn: sqlite3.Connection, key_id: int, book_id: int, changes: dict) -> dict:
     row = dict(get_or_404(conn, key_id, book_id))
+    dates = {k: v.isoformat() if v else None for k, v in changes.items() if k in ("started_on", "finished_on")}
     changes = {k: v for k, v in changes.items() if k in FIELDS}
     if "status" in changes and changes["status"] is not None:
         merged = {**row, **changes}
         changes.update(status_dates(row["status"], changes["status"], merged))
+    changes.update(dates)   # дати, передані явно (книжку прочитано раніше), мають перевагу над автоматичними
+    if changes.get("started_on") and changes.get("finished_on") and changes["finished_on"] < changes["started_on"]:
+        raise HTTPException(status_code=422, detail="finished_on не може бути раніше за started_on")
     if changes:
         sets = ", ".join(f"{k} = ?" for k in changes)
         conn.execute(f"UPDATE books SET {sets}, updated_at = datetime('now') WHERE id = ? AND key_id = ?",
